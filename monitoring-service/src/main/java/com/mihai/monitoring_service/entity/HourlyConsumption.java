@@ -25,6 +25,9 @@ public class HourlyConsumption {
     @Column(nullable = false)
     private double totalKwh;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean isAlerted;
+
     public HourlyConsumption(UUID deviceId, LocalDateTime hourStart) {
         this.deviceId = deviceId;
         this.hourStart = hourStart;

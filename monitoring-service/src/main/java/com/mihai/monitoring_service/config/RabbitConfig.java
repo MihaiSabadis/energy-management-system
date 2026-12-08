@@ -13,6 +13,8 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitConfig {
 
     public static final String SYNC_EXCHANGE = "sync.exchange";
+    public static final String NOTIFICATIONS_EXCHANGE = "notifications.exchange";
+
     public static final String SYNC_QUEUE = "monitoring.sync";
     public static final String MEASUREMENTS_QUEUE = "measurements";
 
@@ -24,6 +26,11 @@ public class RabbitConfig {
     @Bean
     public TopicExchange syncExchange() {
         return new TopicExchange(SYNC_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public TopicExchange notificationsExchange() {
+        return new TopicExchange(NOTIFICATIONS_EXCHANGE, true, false);
     }
 
     @Bean

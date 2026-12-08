@@ -1,7 +1,10 @@
 package com.mihai.monitoring_service.service;
 
 import com.mihai.monitoring_service.entity.HourlyConsumption;
+import com.mihai.monitoring_service.entity.MonitoredDevice;
 import com.mihai.monitoring_service.messaging.Measurement;
+import com.mihai.monitoring_service.messaging.NotificationPublisher;
+import com.mihai.monitoring_service.messaging.OverconsumptionAlert;
 import com.mihai.monitoring_service.repository.HourlyConsumptionRepository;
 import com.mihai.monitoring_service.repository.MonitoredDeviceRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,10 +22,13 @@ public class MeasurementService {
 
     private final MonitoredDeviceRepository deviceRepository;
     private final HourlyConsumptionRepository hourlyRepository;
+    private final NotificationPublisher notificationPublisher;
 
     @Transactional
     public void process(Measurement m) {
-        if (!deviceRepository.existsById(m.deviceId())) {
+
+        MonitoredDevice device = deviceRepository.findById(m.deviceId()).orElse(null);
+        if( device == null){
             log.warn("Ignoring measurement for unknown device {}", m.deviceId());
             return;
         }
@@ -34,9 +40,29 @@ public class MeasurementService {
                 .orElseGet(() -> new HourlyConsumption(m.deviceId(), hourStart));
 
         hour.setTotalKwh(hour.getTotalKwh() + m.measurementValue());
-        hourlyRepository.save(hour);
 
         log.info("Device {} | hour {} | total now {} kWh",
                 m.deviceId(), hourStart, String.format("%.3f", hour.getTotalKwh()));
+
+        checkOverconsumption(device, hour);
+        hourlyRepository.save(hour);
+    }
+
+    public void checkOverconsumption(MonitoredDevice device, HourlyConsumption hour){
+        Double maxConsumption = device.getMaxConsumption();
+
+        if(maxConsumption == null || hour.isAlerted() || hour.getTotalKwh() <= maxConsumption) return;
+        if(device.getUserId() == null ) return;
+
+        hour.setAlerted(true);
+        notificationPublisher.overconsumption(new OverconsumptionAlert(
+                OverconsumptionAlert.TYPE,
+                device.getUserId(),
+                device.getId(),
+                device.getName(),
+                hour.getHourStart().toString(),
+                hour.getTotalKwh(),
+                maxConsumption)
+        );
     }
 }
