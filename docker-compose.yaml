@@ -146,6 +146,23 @@ services:
       - traefik.http.routers.monitoring.middlewares=jwt-auth@docker
       - traefik.http.services.monitoring.loadbalancer.server.port=8084
 
+  websocket-service:
+    build: ./websocket-service
+    container_name: websocket-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      AUTH_SERVICE_URL: http://auth-service:8083
+    ports:
+      - "8085:8085"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.websocket.rule=PathPrefix(`/ws`)
+      - traefik.http.routers.websocket.entrypoints=web
+      - traefik.http.services.websocket.loadbalancer.server.port=8085
+
   user-db:
     image: postgres:16
     container_name: user-db

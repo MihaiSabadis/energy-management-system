@@ -2,9 +2,12 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { AppBar, Box, Button, Container, Toolbar, Typography } from '@mui/material'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { useAuth } from '../auth/useAuth'
+import { useNotifications } from '../hooks/useNotifications'
+import NotificationBell from "./NotificationBell.jsx";
 
 export default function Layout() {
     const { auth, logout } = useAuth()
+    const notifications = useNotifications(auth)
     const navigate = useNavigate()
 
     const links = auth.role === 'ADMIN'
@@ -29,6 +32,14 @@ export default function Layout() {
                             </Button>
                         ))}
                     </Box>
+                    {auth.role === 'CLIENT' && (
+                        <NotificationBell
+                            items={notifications.items}
+                            latest={notifications.latest}
+                            onRemove={notifications.remove}
+                            onToastClose={notifications.clearLatest}
+                        />
+                    )}
                     <Typography sx={{ mr: 2 }}>{auth.username} ({auth.role})</Typography>
                     <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout}>
                         Log out

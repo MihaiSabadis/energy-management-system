@@ -6,10 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': {
-        target: 'http://localhost', //Traefik on port 80
-        changeOrigin: true
-      }
+      '/api': { target: 'http://localhost' /* Traefik on port 80 */, changeOrigin: true },
+      'ws': { target: 'ws://localhost', ws: true }
     }
   }
 })
